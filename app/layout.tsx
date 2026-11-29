@@ -1,24 +1,32 @@
 import type { Metadata } from "next";
-import { Bricolage_Grotesque, Geist, Geist_Mono } from "next/font/google";
+import { Archivo, IBM_Plex_Sans } from "next/font/google";
 import "./globals.css";
 
-const bricola = Bricolage_Grotesque({
+const display = Archivo({
   variable: "--font-display",
   subsets: ["latin"],
+  axes: ["wdth"],
   display: "swap"
 });
 
-const geist = Geist({
-  variable: "--font-geist",
+const body = IBM_Plex_Sans({
+  variable: "--font-body",
   subsets: ["latin"],
+  weight: ["400", "500", "600"],
   display: "swap"
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-  display: "swap"
-});
+// Runs before paint: picks the 3D room only for wide screens with a fine pointer,
+// no reduced-motion preference, working WebGL, and no saved "simple view" choice.
+const modeScript = `(function(){try{
+var m=function(q){return window.matchMedia(q).matches};
+if(localStorage.getItem('view')==='simple')return;
+if(m('(max-width: 899px)')||!m('(hover: hover) and (pointer: fine)'))return;
+if(m('(prefers-reduced-motion: reduce)'))return;
+var c=document.createElement('canvas');
+if(!(window.WebGLRenderingContext&&(c.getContext('webgl2')||c.getContext('webgl'))))return;
+document.documentElement.dataset.mode='3d';
+}catch(e){}})();`;
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://amine-telouani.vercel.app"),
@@ -48,7 +56,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={`${bricola.variable} ${geist.variable} ${geistMono.variable}`}>{children}</body>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: modeScript }} />
+      </head>
+      <body className={`${display.variable} ${body.variable}`}>{children}</body>
     </html>
   );
 }
