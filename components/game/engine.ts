@@ -7,7 +7,8 @@
 
   ROM: public/games/maze-mayhem.nes (built from github.com/amine-telouani/maze-mayhem).
   Emulator: jsnes (Apache-2.0, Copyright 2020 Ben Firshman), loaded on demand.
-  Sound is off by default; the AudioContext stays suspended until the visitor turns it on.
+  Sound is on by default (the game always opens from a click, which lets the browser start audio).
+  Muting is remembered in localStorage ("game-sound" = "off").
 */
 
 const ROM_URL = "/games/maze-mayhem.nes";
@@ -70,6 +71,8 @@ export type Engine = {
   restart: () => void;
   setPaused: (p: boolean) => void;
   setSound: (on: boolean) => Promise<void>;
+  /** Starts audio if the browser held it back until a user gesture (call from a key or pointer event). */
+  unlockAudio: () => void;
   /** Called after every emulator frame that was drawn. Returns an unsubscribe function. */
   onFrame: (cb: () => void) => () => void;
   /** Called when status, paused or sound change. */
@@ -92,7 +95,7 @@ export function createEngine(): Engine {
 
   let status: EngineStatus = "loading";
   let paused = false;
-  let sound = false;
+  let sound = typeof window !== "undefined" && window.localStorage.getItem("game-sound") !== "off";
   let destroyed = false;
   let raf = 0;
   let ctx: AudioContext | null = null;
@@ -146,12 +149,16 @@ export function createEngine(): Engine {
     },
     setSound: async (on) => {
       sound = on;
+      window.localStorage.setItem("game-sound", on ? "on" : "off");
       chunk = [];
       flush();
       changed();
       if (!ctx) return;
       if (on) await ctx.resume().catch(() => undefined);
       else await ctx.suspend().catch(() => undefined);
+    },
+    unlockAudio: () => {
+      if (sound && ctx && ctx.state === "suspended") ctx.resume().catch(() => undefined);
     },
     onFrame: (cb) => {
       frameListeners.add(cb);
@@ -177,10 +184,12 @@ export function createEngine(): Engine {
 
   (async () => {
     try {
-      // The audio graph exists from the start (to learn the device sample rate) but stays suspended until "Sound on"
+      // Created synchronously inside the click that opened the game, so the browser lets it play.
+      // Not awaited: if a browser still holds audio back, unlockAudio() resumes it on the next key or tap.
       const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       ctx = new AC();
-      await ctx.suspend().catch(() => undefined);
+      if (sound) ctx.resume().catch(() => undefined);
+      else await ctx.suspend().catch(() => undefined);
       if (destroyed || !ctx) return;
       const gain = ctx.createGain();
       gain.gain.value = 0.55;

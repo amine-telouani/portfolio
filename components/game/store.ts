@@ -58,6 +58,7 @@ function setBackgroundInert(on: boolean) {
  * between the TV and the full-screen view.
  */
 function onKeyDown(e: KeyboardEvent) {
+  engine?.unlockAudio();
   if (e.ctrlKey || e.metaKey || e.altKey) return; // keep browser shortcuts
   e.stopImmediatePropagation();
   if (e.key === "Escape") {
@@ -71,6 +72,10 @@ function onKeyDown(e: KeyboardEvent) {
     e.preventDefault();
     if (!e.repeat) engine?.press(b, true);
   }
+}
+
+function onPointerDown() {
+  engine?.unlockAudio();
 }
 
 function onKeyUp(e: KeyboardEvent) {
@@ -107,6 +112,7 @@ export function openGame(opener?: HTMLElement | null, fallback?: string, mode: G
   offEngine = engine.onChange(() => refresh());
   document.addEventListener("visibilitychange", onVisibility);
   window.addEventListener("keydown", onKeyDown, true);
+  window.addEventListener("pointerdown", onPointerDown, true);
   window.addEventListener("keyup", onKeyUp, true);
   document.documentElement.dataset.game = mode;
   if (mode === "overlay") setBackgroundInert(true);
@@ -129,6 +135,7 @@ export function closeGame() {
   engine = null;
   document.removeEventListener("visibilitychange", onVisibility);
   window.removeEventListener("keydown", onKeyDown, true);
+  window.removeEventListener("pointerdown", onPointerDown, true);
   window.removeEventListener("keyup", onKeyUp, true);
   delete document.documentElement.dataset.game;
   setBackgroundInert(false);

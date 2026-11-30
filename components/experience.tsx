@@ -4,9 +4,9 @@ import { Component, useCallback, useEffect, useRef, useState, type ComponentType
 import { hero } from "../content/portfolio-data";
 import { PanelContent } from "./room-panels";
 import type { SceneProps } from "./scene/scene-canvas";
-import { MENU, hotspot, type Hotspot } from "./scene/sections";
+import { HOTSPOTS, MENU, hotspot, type Hotspot } from "./scene/sections";
 import { viewFromUrl, type ViewId } from "./scene/views";
-import { TOTAL, markFound, useProgress } from "./scene/progress";
+import { TOTAL, isFound, markFound, useProgress } from "./scene/progress";
 import TvHud from "./game/tv-hud";
 import { getEngine, getGameMode, openGame, setGameMode, useGame } from "./game/store";
 import { emitUse } from "./scene/events";
@@ -56,6 +56,8 @@ export default function Experience() {
   const [howToOpen, setHowToOpen] = useState(false);
   const [rewardOpen, setRewardOpen] = useState(false);
   const progress = useProgress();
+  const [sectionsOpen, setSectionsOpen] = useState(false);
+  const sectionsRef = useRef<HTMLDivElement>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
   const panelRef = useRef<HTMLElement>(null);
 
@@ -217,6 +219,16 @@ export default function Experience() {
     window.localStorage.setItem("room-howto-seen", "1");
   };
 
+  // close the sections list when clicking anywhere else
+  useEffect(() => {
+    if (!sectionsOpen) return;
+    const onDown = (e: PointerEvent) => {
+      if (!sectionsRef.current?.contains(e.target as Node)) setSectionsOpen(false);
+    };
+    window.addEventListener("pointerdown", onDown, true);
+    return () => window.removeEventListener("pointerdown", onDown, true);
+  }, [sectionsOpen]);
+
   const toggleHints = () => {
     setHintsVisible((v) => {
       window.localStorage.setItem("hints", v ? "off" : "on");
@@ -279,13 +291,75 @@ export default function Experience() {
           ))}
         </nav>
         <div className="pointer-events-auto flex items-center gap-2">
-          <p className={`scene-chip scene-progress ${progress.complete ? "scene-progress--done" : ""}`} aria-live="polite">
-            <span className="hidden xl:inline">Sections found&nbsp;</span>
-            <span className="sr-only xl:hidden">Sections found </span>
-            <span className="tabular font-medium text-[var(--foreground)]">
-              {progress.count}/{TOTAL}
-            </span>
-          </p>
+          <div
+            ref={sectionsRef}
+            className="relative"
+            // Esc closes the list from the counter button or from inside the list
+            onKeyDown={(e) => {
+              if (e.key === "Escape" && sectionsOpen) {
+                e.stopPropagation();
+                setSectionsOpen(false);
+                sectionsRef.current?.querySelector<HTMLElement>("button")?.focus();
+              }
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => setSectionsOpen((o) => !o)}
+              aria-expanded={sectionsOpen}
+              aria-controls="sections-list"
+              className={`scene-chip scene-progress ${progress.complete ? "scene-progress--done" : ""}`}
+            >
+              <span className="hidden xl:inline">Sections found&nbsp;</span>
+              <span className="sr-only xl:hidden">Sections found </span>
+              <span className="tabular font-medium text-[var(--foreground)]" aria-live="polite">
+                {progress.count}/{TOTAL}
+              </span>
+              <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" className={`ml-1.5 transition-transform ${sectionsOpen ? "rotate-180" : ""}`}>
+                <path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+            {sectionsOpen ? (
+              <div
+                id="sections-list"
+                className="scene-sections"
+              >
+                <p className="scene-sections__head">
+                  {progress.count} of {TOTAL} found
+                </p>
+                <ul className="m-0 list-none p-0">
+                  {HOTSPOTS.map((h) => {
+                    const done = isFound(h.id);
+                    return (
+                      <li key={h.id}>
+                        <button
+                          type="button"
+                          className="scene-sections__item"
+                          onClick={() => {
+                            setSectionsOpen(false);
+                            select(h.id);
+                          }}
+                        >
+                          <span className={`scene-sections__mark ${done ? "scene-sections__mark--done" : ""}`} aria-hidden="true">
+                            {done ? (
+                              <svg width="10" height="10" viewBox="0 0 12 12">
+                                <path d="M2.5 6.5 5 9l4.5-5.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                              </svg>
+                            ) : null}
+                          </span>
+                          <span className="flex-1 text-left">
+                            {h.title}
+                            <span className="block text-[12px] text-[var(--muted)]">{h.object}</span>
+                          </span>
+                          <span className="sr-only">{done ? "found" : "not found yet"}</span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ) : null}
+          </div>
           <button type="button" onClick={() => setHowToOpen(true)} className="scene-chip" aria-label="How to play" aria-expanded={howToOpen}>
             <span aria-hidden="true" className="font-semibold">?</span>
             <span className="ml-1.5 hidden xl:inline">How to play</span>
