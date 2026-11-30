@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import { createEngine, KEYMAP, type Engine } from "./engine";
 
 /*
@@ -52,6 +52,37 @@ function setBackgroundInert(on: boolean) {
   }
 }
 
+/**
+ * While the game is open, every key goes to it and nothing reaches the room or the menu.
+ * Attached once when the game opens (not per view), so keys keep working while it moves
+ * between the TV and the full-screen view.
+ */
+function onKeyDown(e: KeyboardEvent) {
+  if (e.ctrlKey || e.metaKey || e.altKey) return; // keep browser shortcuts
+  e.stopImmediatePropagation();
+  if (e.key === "Escape") {
+    e.preventDefault();
+    closeGame();
+    return;
+  }
+  if (e.key === "Tab") return; // move between the game's own buttons
+  const b = KEYMAP[e.key.toLowerCase()];
+  if (b !== undefined) {
+    e.preventDefault();
+    if (!e.repeat) engine?.press(b, true);
+  }
+}
+
+function onKeyUp(e: KeyboardEvent) {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  e.stopImmediatePropagation();
+  const b = KEYMAP[e.key.toLowerCase()];
+  if (b !== undefined) {
+    e.preventDefault();
+    engine?.press(b, false);
+  }
+}
+
 function onVisibility() {
   if (document.hidden && engine) engine.setPaused(true);
 }
@@ -75,6 +106,8 @@ export function openGame(opener?: HTMLElement | null, fallback?: string, mode: G
   if (process.env.NODE_ENV !== "production") (window as unknown as { __mazeEngine?: Engine }).__mazeEngine = engine;
   offEngine = engine.onChange(() => refresh());
   document.addEventListener("visibilitychange", onVisibility);
+  window.addEventListener("keydown", onKeyDown, true);
+  window.addEventListener("keyup", onKeyUp, true);
   document.documentElement.dataset.game = mode;
   if (mode === "overlay") setBackgroundInert(true);
   refresh({ mode, notice: null });
@@ -95,6 +128,8 @@ export function closeGame() {
   engine?.destroy();
   engine = null;
   document.removeEventListener("visibilitychange", onVisibility);
+  window.removeEventListener("keydown", onKeyDown, true);
+  window.removeEventListener("keyup", onKeyUp, true);
   delete document.documentElement.dataset.game;
   setBackgroundInert(false);
   snapshot = CLOSED;
@@ -150,43 +185,4 @@ export function useGame() {
 
 export function useGameOpen() {
   return useGame().mode !== null;
-}
-
-/**
- * While the game is open, every key goes to it and nothing reaches the room or the menu.
- * Shared by both screens so the behaviour is identical.
- */
-export function useGameKeys(active: boolean, onExit: () => void) {
-  useEffect(() => {
-    if (!active) return;
-    const down = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey) return; // keep browser shortcuts
-      e.stopImmediatePropagation();
-      if (e.key === "Escape") {
-        e.preventDefault();
-        onExit();
-        return;
-      }
-      if (e.key === "Tab") return; // move between the game's own buttons
-      const b = KEYMAP[e.key.toLowerCase()];
-      if (b !== undefined) {
-        e.preventDefault();
-        if (!e.repeat) engine?.press(b, true);
-      }
-    };
-    const up = (e: KeyboardEvent) => {
-      e.stopImmediatePropagation();
-      const b = KEYMAP[e.key.toLowerCase()];
-      if (b !== undefined) {
-        e.preventDefault();
-        engine?.press(b, false);
-      }
-    };
-    window.addEventListener("keydown", down, true);
-    window.addEventListener("keyup", up, true);
-    return () => {
-      window.removeEventListener("keydown", down, true);
-      window.removeEventListener("keyup", up, true);
-    };
-  }, [active, onExit]);
 }

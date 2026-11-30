@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { BTN } from "./engine";
-import { closeGame, getEngine, retryGame, roomAvailable, setGameMode, useGame, useGameKeys } from "./store";
+import { closeGame, getEngine, retryGame, roomAvailable, setGameMode, useGame } from "./store";
 
 /*
   Full-screen view of the shared Maze Mayhem engine (see engine.ts). Used on the 2D page, on phones,
@@ -30,7 +30,6 @@ export default function MazeMayhem() {
   const [canUseRoom, setCanUseRoom] = useState(false);
   const engine = getEngine();
 
-  useGameKeys(game.mode === "overlay", closeGame);
 
   useEffect(() => setCanUseRoom(roomAvailable()), []);
 

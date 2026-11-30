@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { closeGame, getEngine, retryGame, setGameMode, useGame, useGameKeys } from "./store";
+import { closeGame, getEngine, retryGame, setGameMode, useGame } from "./store";
 
 /** Controls strip shown while Maze Mayhem plays on the TV in the 3D room. */
 export default function TvHud() {
@@ -10,7 +10,6 @@ export default function TvHud() {
   const engine = getEngine();
   const ready = game.status === "ready";
 
-  useGameKeys(game.mode === "tv", closeGame);
 
   useEffect(() => {
     ref.current?.focus();
