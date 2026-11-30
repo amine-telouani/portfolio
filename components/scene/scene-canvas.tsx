@@ -2,13 +2,15 @@
 
 import { useTexture } from "@react-three/drei";
 import { Canvas, useThree } from "@react-three/fiber";
-import { Suspense, use, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, use, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Avatar, type AvatarHandle } from "./avatar";
 import * as THREE from "three";
 import {
   BinderShelf,
   Chair,
   Desk,
   KeyboardAndMouse,
+  IntroPoster,
   LabBench,
   Laptop,
   MailTray,
@@ -17,7 +19,7 @@ import {
   RetroConsole,
   Whiteboard
 } from "./objects";
-import { BloodMatcherTablet, Decor, DecorExtras } from "./props";
+import { BloodMatcherTablet, Decor, DecorExtras, RewardStar } from "./props";
 import Room, { LAMP_POSITION } from "./room";
 import { palette } from "./palette";
 import { fonts } from "./textures";
@@ -28,6 +30,12 @@ import { VIEWS, type ViewId } from "./views";
 export type SceneProps = {
   view: ViewId;
   panelOpen: boolean;
+  /** Every section has been found: show the reward star. */
+  complete?: boolean;
+  /** The game overlay is open: stop rendering the room entirely. */
+  paused?: boolean;
+  /** Maze Mayhem is playing on the room TV: camera on the TV, room interaction suspended. */
+  playing?: boolean;
   hintsVisible: boolean;
   onSelect: (id: Hotspot["id"]) => void;
   onBack: () => void;
@@ -135,6 +143,9 @@ function Furniture() {
       <Clickable id="skills">
         <BinderShelf />
       </Clickable>
+      <Clickable id="intro">
+        <IntroPoster />
+      </Clickable>
       <Clickable id="about">
         <PortraitAndBadge photo={photo} />
       </Clickable>
@@ -154,6 +165,9 @@ function Furniture() {
 export default function SceneCanvas({
   view,
   panelOpen,
+  paused = false,
+  playing = false,
+  complete = false,
   hintsVisible,
   onSelect,
   onBack,
@@ -162,20 +176,32 @@ export default function SceneCanvas({
   onContextLost
 }: SceneProps) {
   const [hovered, setHovered] = useState<ViewId | null>(null);
+  const [near, setNear] = useState<Hotspot["id"] | null>(null);
+  const avatar = useRef<AvatarHandle>(null);
+  const walkTo = useCallback((x: number, z: number) => avatar.current?.walkTo(x, z), []);
+  const walkToObject = useCallback((id: Hotspot["id"]) => avatar.current?.walkToObject(id), []);
+  const nearRef = useRef(near);
+  nearRef.current = near;
+  const useNear = useCallback(() => {
+    if (nearRef.current) onSelect(nearRef.current);
+  }, [onSelect]);
   const initial = useRef(VIEWS[view]).current;
-  const ui = useMemo(() => ({ view, hovered, setHovered, select: onSelect, back: onBack }), [view, hovered, onSelect, onBack]);
+  const ui = useMemo(
+    () => ({ view, hovered, setHovered, select: onSelect, back: onBack, near, walkTo, walkToObject, playing }),
+    [view, hovered, onSelect, onBack, near, walkTo, walkToObject, playing]
+  );
 
-  // Clear the hover state when the camera leaves the overview
+  // Clear the hover state when the camera leaves the overview or a game starts on the TV
   useEffect(() => {
     setHovered(null);
     document.body.style.cursor = "";
-  }, [view]);
+  }, [view, playing]);
 
   return (
     <Canvas
       shadows
       dpr={[1, 1.5]}
-      frameloop="demand"
+      frameloop={paused ? "never" : "demand"}
       gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
       camera={{ position: initial.position, fov: 30, near: 0.1, far: 100 }}
       onPointerMissed={() => {
@@ -195,16 +221,18 @@ export default function SceneCanvas({
       }}
     >
       <SceneUIContext.Provider value={ui}>
-        <CameraRig view={view} panelOpen={panelOpen} />
+        <CameraRig view={playing ? "tv" : view} panelOpen={panelOpen && !playing} />
         <Lights />
         <HoverLight />
+        <RewardStar visible={complete} />
+        <Avatar ref={avatar} enabled={view === "room" && !panelOpen && !paused && !playing} onNear={setNear} onUse={useNear} />
         <Backdrop>
           <Room />
         </Backdrop>
         {/* Ready mounts only after the fonts and portrait texture have loaded */}
         <Suspense fallback={null}>
           <Furniture />
-          <Hints visible={hintsVisible} />
+          {playing ? null : <Hints visible={hintsVisible} />}
           <Ready onReady={onReady} />
         </Suspense>
       </SceneUIContext.Provider>

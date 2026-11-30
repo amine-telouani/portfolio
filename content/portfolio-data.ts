@@ -9,6 +9,8 @@ export type Project = {
   tags: string[];
   metric?: { before: string; after: string; label: string };
   links: { label: string; href: string }[];
+  /** Playable in the page (Maze Mayhem runs its real ROM in an in-page emulator). */
+  play?: boolean;
 };
 
 export const projects: Project[] = [
@@ -63,7 +65,8 @@ export const projects: Project[] = [
       "Learned memory layout, graphics, controller input, and sound programming."
     ],
     tags: ["6502 Assembly", "NES", "Game Logic", "Sound"],
-    links: [{ label: "Repository", href: "https://github.com/amine-telouani/maze-mayhem" }]
+    links: [{ label: "Repository", href: "https://github.com/amine-telouani/maze-mayhem" }],
+    play: true
   },
   {
     title: "Recruitment Platform",

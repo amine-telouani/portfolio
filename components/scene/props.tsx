@@ -234,3 +234,25 @@ export function BloodMatcherTablet() {
     </group>
   );
 }
+
+/** Small amber star on the whiteboard frame, shown once every section has been found. No light, just emissive. */
+export function RewardStar({ visible }: { visible: boolean }) {
+  const geometry = useMemo(() => {
+    const shape = new THREE.Shape();
+    for (let i = 0; i < 10; i++) {
+      const r = i % 2 === 0 ? 0.1 : 0.042;
+      const a = (i / 10) * Math.PI * 2 + Math.PI / 2;
+      const x = Math.cos(a) * r;
+      const y = Math.sin(a) * r;
+      if (i === 0) shape.moveTo(x, y);
+      else shape.lineTo(x, y);
+    }
+    shape.closePath();
+    return new THREE.ExtrudeGeometry(shape, { depth: 0.015, bevelEnabled: false });
+  }, []);
+  return (
+    <mesh geometry={geometry} position={[-0.84, 2.56, -3.34]} visible={visible}>
+      <meshStandardMaterial color="#5A3A08" emissive="#FFB23F" emissiveIntensity={1.4} toneMapped={false} />
+    </mesh>
+  );
+}

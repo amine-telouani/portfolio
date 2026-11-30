@@ -2,6 +2,7 @@ import Image from "next/image";
 import Spectrum from "./spectrum";
 import ThemeToggle from "./theme-toggle";
 import ViewSwitch from "./view-switch";
+import { PlayButton } from "./game/game-host";
 import { about, background, backgroundIntro, contact, experience, github, hero, projects, skills, type Project } from "../content/portfolio-data";
 
 
@@ -214,6 +215,7 @@ export default function Portfolio() {
                 </div>
                 <div className="mt-auto space-y-5 pt-7">
                   <Tags tags={project.tags} />
+                  {project.play ? <PlayButton /> : null}
                   <ProjectLinks links={project.links} />
                 </div>
               </article>

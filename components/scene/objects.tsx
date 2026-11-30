@@ -4,8 +4,11 @@ import { RoundedBox } from "@react-three/drei";
 import { useMemo } from "react";
 import * as THREE from "three";
 import { palette } from "./palette";
+import { TV_SCREEN, TvScreen } from "./tv";
+import { hero } from "../../content/portfolio-data";
 import {
   badgeTexture,
+  posterTexture,
   cartridgeTexture,
   laptopTexture,
   monitorTexture,
@@ -235,6 +238,20 @@ export function PortraitAndBadge({ photo }: { photo: THREE.Texture }) {
   );
 }
 
+/** Intro poster on the left wall, between the badge and the window. */
+export function IntroPoster() {
+  const tex = useMemo(() => posterTexture(hero.kicker, hero.title, hero.intro), []);
+  return (
+    <group position={[-3.39 + 0.025, 2.05, -0.8]} rotation={[0, Math.PI / 2, 0]}>
+      <RoundedBox args={[1.26, 0.96, 0.035]} radius={0.01} material={mat.woodDark} castShadow />
+      <mesh position={[0, 0, 0.019]}>
+        <planeGeometry args={[1.2, 0.9]} />
+        <meshStandardMaterial map={tex} emissiveMap={tex} emissive="#ffffff" emissiveIntensity={0.22} roughness={0.7} />
+      </mesh>
+    </group>
+  );
+}
+
 /* ---------- Lab bench (left wall, under the window) ---------- */
 
 export const BENCH = { x: -2.99, z: 0.4, len: 2.6, d: 0.75, h: 0.92 };
@@ -340,23 +357,49 @@ export function LabBench() {
 
 export const CONSOLE_SPOT: V3 = [2.75, 0, 1.4];
 
+/** Small neutral CRT on the back of the crate. Its screen shows Maze Mayhem while it is played on the TV. */
+export const TV_LOCAL = { x: 0.27, z: -0.13, caseW: 0.56, caseH: 0.5, caseD: 0.4, base: 0.43 };
+
+function RetroTv() {
+  const { x, z, caseW, caseH, caseD, base } = TV_LOCAL;
+  const cy = base + caseH / 2;
+  const front = z + caseD / 2;
+  return (
+    <group>
+      {/* feet */}
+      {[-1, 1].map((sx) => (
+        <Part key={sx} geo={box(0.06, 0.03, 0.26)} material={mat.plastic} position={[x + sx * 0.18, base - 0.015, z]} />
+      ))}
+      {/* case */}
+      <RoundedBox args={[caseW, caseH, caseD]} radius={0.04} position={[x, cy, z]} material={mat.plasticLight} castShadow receiveShadow />
+      {/* dark bezel */}
+      <mesh position={[x, cy + 0.01, front + 0.0005]}>
+        <planeGeometry args={[TV_SCREEN.width + 0.05, TV_SCREEN.height + 0.045]} />
+        <meshStandardMaterial color="#1C1E22" roughness={0.6} />
+      </mesh>
+      <TvScreen position={[x, cy + 0.01, front + 0.0015]} />
+    </group>
+  );
+}
+
 export function RetroConsole() {
   const label = useMemo(() => cartridgeTexture(), []);
   const [x, , z] = CONSOLE_SPOT;
   return (
     <group position={[x, 0, z]} rotation={[0, Math.PI / 4, 0]}>
-      {/* low wooden crate it sits on */}
-      <RoundedBox args={[0.95, 0.4, 0.6]} radius={0.02} position={[0, 0.2, 0]} material={mat.wood} castShadow receiveShadow />
+      {/* low wooden crate: the console in front, the TV behind */}
+      <RoundedBox args={[1.2, 0.4, 0.7]} radius={0.02} position={[0, 0.2, 0]} material={mat.wood} castShadow receiveShadow />
+      <RetroTv />
       {/* console body */}
-      <RoundedBox args={[0.5, 0.1, 0.38]} radius={0.015} position={[-0.12, 0.45, 0]} material={mat.plasticLight} castShadow />
-      <Part geo={box(0.5, 0.03, 0.12)} material={mat.plastic} position={[-0.12, 0.46, 0.14]} />
+      <RoundedBox args={[0.5, 0.1, 0.38]} radius={0.015} position={[-0.28, 0.45, 0.12]} material={mat.plasticLight} castShadow />
+      <Part geo={box(0.5, 0.03, 0.12)} material={mat.plastic} position={[-0.28, 0.46, 0.26]} />
       {/* power light */}
-      <mesh position={[-0.33, 0.47, 0.192]}>
+      <mesh position={[-0.49, 0.47, 0.312]}>
         <boxGeometry args={[0.025, 0.012, 0.004]} />
         <meshStandardMaterial color="#E5484D" emissive="#E5484D" emissiveIntensity={1.5} toneMapped={false} />
       </mesh>
       {/* cartridge standing in the top slot, label facing the room */}
-      <group position={[-0.12, 0.62, -0.04]}>
+      <group position={[-0.28, 0.62, 0.08]}>
         <RoundedBox args={[0.3, 0.26, 0.05]} radius={0.01} material={mat.plastic} castShadow />
         <mesh position={[0, 0.005, 0.026]}>
           <planeGeometry args={[0.26, 0.195]} />
@@ -364,7 +407,7 @@ export function RetroConsole() {
         </mesh>
       </group>
       {/* controller with cable */}
-      <group position={[0.26, 0.405, 0.08]} rotation={[0, -0.3, 0]}>
+      <group position={[0.36, 0.405, 0.25]} rotation={[0, -0.3, 0]}>
         <RoundedBox args={[0.2, 0.025, 0.09]} radius={0.01} material={mat.plastic} castShadow />
         <mesh position={[0.05, 0.014, 0]}>
           <cylinderGeometry args={[0.012, 0.012, 0.006, 12]} />

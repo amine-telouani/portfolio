@@ -230,6 +230,78 @@ html[data-mode="3d"] .boot-loader {
   white-space: nowrap;
 }
 
+/* How to play card: bottom-right, never modal */
+.scene-howto {
+  position: absolute;
+  right: 32px;
+  bottom: 32px;
+  z-index: 22;
+  width: min(380px, calc(100vw - 64px));
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--background) 90%, transparent);
+  backdrop-filter: blur(10px);
+}
+
+.scene-howto kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border: 1px solid var(--line-strong);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  color: var(--foreground);
+  font: inherit;
+  font-size: 12px;
+}
+
+.scene-progress {
+  color: var(--muted);
+}
+
+.scene-progress--done {
+  border-color: var(--accent);
+}
+
+/* Reward toast at the top, under the bar */
+.scene-toast {
+  position: absolute;
+  top: 76px;
+  left: 50%;
+  z-index: 35;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 8px 8px 16px;
+  transform: translateX(-50%);
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--background) 94%, transparent);
+  backdrop-filter: blur(10px);
+  font-size: 15px;
+  white-space: nowrap;
+  animation: toast-in 360ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.scene-toast__star {
+  color: var(--accent);
+  font-size: 18px;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -8px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
 .scene-panel {
   position: absolute;
   top: 64px; /* starts below the top bar, so scrolled content never shows behind it */
@@ -346,6 +418,28 @@ html[data-mode="3d"] .boot-loader {
   font-weight: 400;
 }
 
+.scene-hint__use {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 4px;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.scene-hint__use kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  font: inherit;
+  font-size: 11px;
+}
+
 .scene-hint--active .scene-hint__label,
 .scene-hint:focus-visible .scene-hint__label {
   opacity: 1;
@@ -417,4 +511,292 @@ html[data-mode="3d"] .boot-loader {
   .card:focus-within {
     transform: none;
   }
+}
+
+/* While the game is open the 3D room is hidden: the compositor skips its WebGL layer entirely */
+html[data-game="overlay"] .scene-layer {
+  visibility: hidden;
+}
+
+/* ---------- Maze Mayhem overlay (always dark, above both the room and the 2D page) ---------- */
+.game-overlay {
+  --background: #18191c;
+  --surface: #222327;
+  --line: #303237;
+  --line-strong: #44464c;
+  --foreground: #eceae5;
+  --muted: #a3a3a0;
+  --accent: #ffb23f;
+  --accent-ink: #18191c;
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 16px max(12px, env(safe-area-inset-bottom));
+  background: #0f1424; /* opaque: nothing behind needs compositing while playing */
+  color: var(--foreground);
+  color-scheme: dark;
+  touch-action: none; /* no scroll or pinch-zoom while playing */
+  overscroll-behavior: contain;
+  user-select: none;
+  -webkit-user-select: none;
+  outline: none;
+}
+
+.game-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.game-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--foreground);
+  font-size: 14px;
+  transition: border-color 160ms ease, filter 160ms ease;
+}
+
+.game-chip:hover:not(:disabled) {
+  border-color: var(--line-strong);
+}
+
+.game-chip:disabled {
+  opacity: 0.45;
+}
+
+.game-chip--accent {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 500;
+}
+
+.game-chip:focus-visible,
+.game-overlay button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.game-notice {
+  align-self: center;
+  margin: 0;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.game-stage {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+}
+
+.game-screen-wrap {
+  position: relative;
+  width: min(100%, calc((100dvh - 150px) * 256 / 240));
+  aspect-ratio: 256 / 240;
+}
+
+.game-stage--touch .game-screen-wrap {
+  width: min(100%, calc((100dvh - 340px) * 256 / 240));
+}
+
+.game-screen {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 6px;
+  background: #000;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.game-status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  padding: 16px;
+  text-align: center;
+  background: rgba(0, 0, 0, 0.55);
+  font-size: 15px;
+  border-radius: 6px;
+}
+
+/* readable "Paused" label: dimmed screen plus a dark pill */
+.game-status--paused {
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.game-pill-label {
+  display: inline-block;
+  padding: 6px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: #18191c;
+  color: #eceae5;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.game-keys {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 22px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.game-keys kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  margin-right: 4px;
+  padding: 0 6px;
+  border: 1px solid var(--line-strong);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  color: var(--foreground);
+  font: inherit;
+  font-size: 12px;
+}
+
+/* touch controls */
+.game-pad {
+  display: grid;
+  grid-template-columns: auto auto;
+  grid-template-areas: "mid mid" "dpad ab";
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px 8px;
+  padding: 4px 4px 8px;
+  touch-action: none;
+}
+
+.game-dpad {
+  position: relative;
+  grid-area: dpad;
+  width: 136px;
+  height: 136px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.game-dpad__h,
+.game-dpad__v {
+  position: absolute;
+  background: #3a3d44;
+  border-radius: 8px;
+  pointer-events: none;
+}
+
+.game-dpad__h {
+  left: 16px;
+  right: 16px;
+  top: 50%;
+  height: 44px;
+  transform: translateY(-50%);
+}
+
+.game-dpad__v {
+  top: 16px;
+  bottom: 16px;
+  left: 50%;
+  width: 44px;
+  transform: translateX(-50%);
+}
+
+.game-pad__mid {
+  grid-area: mid;
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+.game-pill {
+  display: grid;
+  place-items: center;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: #3a3d44;
+  color: var(--foreground);
+  font-size: 13px;
+}
+
+.game-ab {
+  grid-area: ab;
+  display: flex;
+  gap: 12px;
+  padding-right: 4px;
+  transform: rotate(-14deg);
+}
+
+.game-round {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 999px;
+  background: #3a3d44;
+  color: var(--foreground);
+  font-weight: 600;
+  font-size: 18px;
+}
+
+.game-round--a {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+/* Controls strip while Maze Mayhem plays on the room TV */
+.tv-hud {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  z-index: 40;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px 20px;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 8px 10px 8px 16px;
+  transform: translateX(-50%);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  /* solid, no backdrop blur: the TV canvas behind it redraws every frame during play */
+  background: #18191c;
+  outline: none;
+}
+
+.tv-hud__keys {
+  justify-content: flex-start;
+  gap: 6px 16px;
+  font-size: 13px;
+}
+
+.tv-hud .game-chip {
+  color: var(--foreground);
 }

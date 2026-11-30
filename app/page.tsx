@@ -1,4 +1,5 @@
 import Experience from "../components/experience";
+import GameHost from "../components/game/game-host";
 import Portfolio from "../components/portfolio";
 
 export default function Home() {
@@ -23,6 +24,7 @@ export default function Home() {
         </div>
       </div>
       <Experience />
+      <GameHost />
     </>
   );
 }

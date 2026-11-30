@@ -254,7 +254,7 @@ export function whiteboardTexture() {
   });
 }
 
-function wrap(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, max: number, lh: number) {
+function wrap(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, max: number, lh: number): number {
   const words = text.split(" ");
   let line = "";
   for (const w of words) {
@@ -266,6 +266,7 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, x: number, y: number,
     } else line = test;
   }
   ctx.fillText(line, x, y);
+  return y;
 }
 
 /** Binder spine with a vertical skills label. */
@@ -338,5 +339,25 @@ export function badgeTexture() {
     ctx.font = `600 32px ${fonts.display()}`;
     ctx.fillText("Amine", 128, 230);
     ctx.fillText("Telouani", 128, 272);
+  });
+}
+
+/** Intro poster: the site headline from the shared content (kicker, title, intro), nothing added. */
+export function posterTexture(kicker: string, title: string, intro: string) {
+  return canvasTexture(1024, 768, (ctx) => {
+    ctx.fillStyle = "#1B1E24";
+    ctx.fillRect(0, 0, 1024, 768);
+    ctx.fillStyle = "#FFB23F";
+    ctx.beginPath();
+    ctx.arc(76, 104, 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.font = `500 34px ${fonts.body()}`;
+    ctx.fillText(kicker, 100, 116);
+    ctx.fillStyle = "#ECEAE5";
+    ctx.font = `700 74px ${fonts.display()}`;
+    const y = wrap(ctx, title, 64, 230, 900, 86);
+    ctx.fillStyle = "#A3A3A0";
+    ctx.font = `400 34px ${fonts.body()}`;
+    wrap(ctx, intro, 64, y + 92, 900, 48);
   });
 }

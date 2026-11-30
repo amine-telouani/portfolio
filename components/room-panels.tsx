@@ -11,6 +11,7 @@ import {
   projects,
   skills
 } from "../content/portfolio-data";
+import { PlayButton } from "./game/game-host";
 import type { PanelId } from "./scene/sections";
 
 /* Section panels for the 3D room. Text comes from the shared content file, same as the 2D page. */
@@ -55,6 +56,16 @@ function ExternalLink({ href, children }: { href: string; children: React.ReactN
     <a href={href} target="_blank" rel="noreferrer" className="text-link font-medium">
       {children}
     </a>
+  );
+}
+
+function Intro() {
+  return (
+    <>
+      <Kicker>{hero.kicker}</Kicker>
+      <h2 id="panel-title" tabIndex={-1} className={h2}>{hero.title}</h2>
+      <p className={`mt-4 text-[17px] leading-7 ${muted}`}>{hero.intro}</p>
+    </>
   );
 }
 
@@ -106,6 +117,11 @@ function Projects() {
             <div className="mt-4">
               <Tags tags={p.tags} />
             </div>
+            {p.play ? (
+              <div className="mt-4">
+                <PlayButton />
+              </div>
+            ) : null}
             <p className="mt-4 flex flex-wrap gap-x-5 gap-y-1 border-t border-[var(--line)] pt-3 text-[15px]">
               {p.links.map((l) => (
                 <ExternalLink key={l.label} href={l.href}>
@@ -226,6 +242,8 @@ function Contact() {
 
 export function PanelContent({ id }: { id: PanelId }) {
   switch (id) {
+    case "intro":
+      return <Intro />;
     case "about":
       return <About />;
     case "projects":
