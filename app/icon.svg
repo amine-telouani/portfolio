@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- "AT." mark: off-white letters, amber dot, charcoal tile -->
+  <rect width="64" height="64" rx="14" fill="#18191C"/>
+  <path fill="#ECEAE5" fill-rule="evenodd" d="M6 48 16 16h6l10 32h-6l-2-7H14l-2 7Zm9.5-12h7L19 24.5Z"/>
+  <path fill="#ECEAE5" d="M32 16h20v6h-7v26h-6V22h-7Z"/>
+  <circle cx="57.5" cy="45" r="3.5" fill="#FFB23F"/>
+</svg>
