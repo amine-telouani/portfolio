@@ -396,14 +396,9 @@ export default function Experience() {
       {/* How to play: shown on the first visit, reopenable from the top bar, never blocking */}
       {howToOpen && loaderGone && !game.mode ? (
         <section className="scene-howto" aria-labelledby="howto-title">
-          <div className="flex items-start justify-between gap-4">
-            <h2 id="howto-title" className="text-[18px] [font-variation-settings:'wdth'_112]">
-              How to play
-            </h2>
-            <button type="button" onClick={closeHowTo} className="scene-chip h-8" aria-label="Close how to play">
-              Close
-            </button>
-          </div>
+          <h2 id="howto-title" className="text-[18px] [font-variation-settings:'wdth'_112]">
+            How to play
+          </h2>
           <ul className="m-0 mt-3 list-none space-y-2 p-0 text-[14px] leading-6 text-[var(--muted)]">
             <li>Click an object, or its amber marker, to open a section.</li>
             <li>
